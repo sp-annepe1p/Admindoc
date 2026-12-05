@@ -1,0 +1,16 @@
+{
+  "appId": "ci.gouv.annepe.admindoc",
+  "appName": "AdminDoc",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": true
+  },
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
+}

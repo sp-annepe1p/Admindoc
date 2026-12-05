@@ -1,0 +1,58 @@
+name: Construire l'APK Android
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Installer les dépendances
+        run: npm install
+
+      - name: Créer le projet Android
+        run: |
+          npx cap add android
+          npx capacitor-assets generate --android
+          node scripts/android-permissions.js
+          npx cap sync android
+
+      - name: Compiler l'APK
+        run: |
+          # Clé de signature fixe : les mises à jour s'installent par-dessus l'ancienne version
+          mkdir -p ~/.android && cp scripts/debug.keystore ~/.android/debug.keystore
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../AdminDoc.apk
+
+      - name: Mettre l'APK à disposition (onglet Actions)
+        uses: actions/upload-artifact@v4
+        with:
+          name: AdminDoc-apk
+          path: AdminDoc.apk
+
+      - name: Publier l'APK dans une version (étiquette v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: AdminDoc.apk
